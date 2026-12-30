@@ -119,7 +119,6 @@ def _month_stat(data: dict, month: str) -> dict:
 
 
 class _Base(CoordinatorEntity, SensorEntity):
-    _attr_has_entity_name = False
 
     def __init__(self, coordinator: DataUpdateCoordinator, equipment_id: str, provider_no: str):
         super().__init__(coordinator)
@@ -141,7 +140,7 @@ class HaohanStatusSensor(_Base):
 
     def __init__(self, coordinator, equipment_id, provider_no):
         super().__init__(coordinator, equipment_id, provider_no)
-        self._attr_name = "家充桩 状态"
+        self._attr_name = "状态"
 
     @property
     def native_value(self):
@@ -171,7 +170,7 @@ class HaohanYearPowerSensor(_Base):
 
     def __init__(self, coordinator, equipment_id, provider_no):
         super().__init__(coordinator, equipment_id, provider_no)
-        self._attr_name = "家充桩 年度充电量"
+        self._attr_name = "年度充电量"
         self._attr_native_unit_of_measurement = "kWh"
         self._attr_device_class = "energy"
         self._attr_state_class = "total"
@@ -190,7 +189,7 @@ class HaohanYearTimesSensor(_Base):
 
     def __init__(self, coordinator, equipment_id, provider_no):
         super().__init__(coordinator, equipment_id, provider_no)
-        self._attr_name = "家充桩 年度充电次数"
+        self._attr_name = "年度充电次数"
         self._attr_native_unit_of_measurement = "次"
 
     @property
@@ -203,7 +202,7 @@ class HaohanMonthPowerSensor(_Base):
 
     def __init__(self, coordinator, equipment_id, provider_no):
         super().__init__(coordinator, equipment_id, provider_no)
-        self._attr_name = "家充桩 本月充电量"
+        self._attr_name = "本月充电量"
         self._attr_native_unit_of_measurement = "kWh"
         self._attr_device_class = "energy"
 
@@ -222,7 +221,7 @@ class HaohanMonthTimesSensor(_Base):
 
     def __init__(self, coordinator, equipment_id, provider_no):
         super().__init__(coordinator, equipment_id, provider_no)
-        self._attr_name = "家充桩 本月充电次数"
+        self._attr_name = "本月充电次数"
         self._attr_native_unit_of_measurement = "次"
 
     @property
@@ -236,7 +235,7 @@ class HaohanLastChargeSensor(_Base):
 
     def __init__(self, coordinator, equipment_id, provider_no):
         super().__init__(coordinator, equipment_id, provider_no)
-        self._attr_name = "家充桩 最近一次充电量"
+        self._attr_name = "最近一次充电量"
         self._attr_native_unit_of_measurement = "kWh"
         self._attr_device_class = "energy"
 
@@ -269,7 +268,7 @@ class HaohanTokenDaysSensor(_Base):
 
     def __init__(self, coordinator, equipment_id, provider_no):
         super().__init__(coordinator, equipment_id, provider_no)
-        self._attr_name = "家充桩 登录令牌剩余天数"
+        self._attr_name = "登录令牌剩余天数"
         self._attr_native_unit_of_measurement = "天"
 
     @property

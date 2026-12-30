@@ -2,20 +2,14 @@
 from __future__ import annotations
 
 import datetime as dt
-import json
 import logging
-import os
 from datetime import timedelta
 
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import (
-    CoordinatorEntity,
-    DataUpdateCoordinator,
-    UpdateFailed,
-)
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 
 from .api import HaohanApi
 from .const import (
@@ -23,15 +17,22 @@ from .const import (
     CONF_CTOKEN,
     CONF_DEVICE_ID,
     CONF_EQUIPMENT_ID,
+    CONF_ORDERS_SYNC_INTERVAL,
     CONF_PROVIDER_NO,
     CONF_REFRESH_TOKEN,
     CONF_SOURCE_TYPE_KEY,
+    CONF_STATUS_INTERVAL_ACTIVE,
+    CONF_STATUS_INTERVAL_IDLE,
     CONF_USER_ID,
+    DEFAULT_ORDERS_SYNC_INTERVAL,
     DEFAULT_PROVIDER_NO,
     DEFAULT_SOURCE_TYPE_KEY,
+    DEFAULT_STATUS_INTERVAL_ACTIVE,
+    DEFAULT_STATUS_INTERVAL_IDLE,
     DOMAIN,
-    UPDATE_INTERVAL_MINUTES,
 )
+from .storage import ChargeStore
+from .sync import HaohanSyncManager
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -71,34 +72,33 @@ async def async_setup_entry(
         on_renew=_on_renew,
     )
 
-    def _export_history(result: dict) -> None:
-        """Write charge order history to www/haohan_charges.json for Lovelace cards."""
-        try:
-            target = hass.config.path("www", "haohan_charges.json")
-            payload = {
-                "updated_at": result["updated_at"],
-                "equipment_id": equipment_id,
-                "provider_no": provider_no,
-                "orders_year": result["orders_year"],
-                "orders_month": result["orders_month"],
-                "calc_year": _calc_list(result, "calc_year"),
-                "calc_month": _calc_list(result, "calc_month"),
-            }
-            tmp = target + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(payload, f, ensure_ascii=False, indent=2)
-            os.replace(tmp, target)
-        except Exception as err:
-            _LOGGER.debug("Skipping charge history export: %s", err)
+    idle_min = int(
+        data.get(CONF_STATUS_INTERVAL_IDLE, DEFAULT_STATUS_INTERVAL_IDLE)
+        or DEFAULT_STATUS_INTERVAL_IDLE
+    )
+    active_min = int(
+        data.get(CONF_STATUS_INTERVAL_ACTIVE, DEFAULT_STATUS_INTERVAL_ACTIVE)
+        or DEFAULT_STATUS_INTERVAL_ACTIVE
+    )
+    sync_hours = int(
+        data.get(CONF_ORDERS_SYNC_INTERVAL, DEFAULT_ORDERS_SYNC_INTERVAL)
+        or DEFAULT_ORDERS_SYNC_INTERVAL
+    )
+    db_path = hass.config.path("haohan_evse_charges.db")
+    export_path = hass.config.path("www", "haohan_charges.json")
+    store = await hass.async_add_executor_job(ChargeStore, db_path)
+    manager = HaohanSyncManager(
+        api,
+        store,
+        export_path=export_path,
+        idle_minutes=idle_min,
+        active_minutes=active_min,
+        sync_hours=sync_hours,
+    )
 
     async def _update():
-        result = await hass.async_add_executor_job(api.fetch_all)
-        if result["detail"].get("code") != "0" or result["calc_year"].get("code") != "0":
-            raise UpdateFailed(
-                f"Haohan API error: detail={result['detail'].get('code')} "
-                f"calc={result['calc_year'].get('code')}"
-            )
-        await hass.async_add_executor_job(_export_history, result)
+        result = await hass.async_add_executor_job(manager.poll)
+        coordinator.update_interval = manager.next_interval
         return result
 
     coordinator = DataUpdateCoordinator(
@@ -106,7 +106,7 @@ async def async_setup_entry(
         _LOGGER,
         name=f"{DOMAIN}_{equipment_id}",
         update_method=_update,
-        update_interval=timedelta(minutes=UPDATE_INTERVAL_MINUTES),
+        update_interval=manager.next_interval,
     )
     await coordinator.async_config_entry_first_refresh()
 
@@ -187,6 +187,10 @@ class HaohanStatusSensor(_Base):
                 None,
             ),
             "updated_at": self.coordinator.data["updated_at"],
+            **{
+                f"sync_{k}": v
+                for k, v in (self.coordinator.data.get("sync_meta") or {}).items()
+            },
         }
 
 

@@ -87,13 +87,14 @@ async def async_setup_entry(
     db_path = hass.config.path("haohan_evse_charges.db")
     export_path = hass.config.path("www", "haohan_charges.json")
     store = await hass.async_add_executor_job(ChargeStore, db_path)
-    manager = HaohanSyncManager(
+    manager = await hass.async_add_executor_job(
+        HaohanSyncManager,
         api,
         store,
-        export_path=export_path,
-        idle_minutes=idle_min,
-        active_minutes=active_min,
-        sync_hours=sync_hours,
+        export_path,
+        idle_min,
+        active_min,
+        sync_hours,
     )
 
     async def _update():

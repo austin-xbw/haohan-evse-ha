@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import logging
+import os
 from datetime import timedelta
 
 from homeassistant.components.sensor import SensorEntity
@@ -69,6 +71,26 @@ async def async_setup_entry(
         on_renew=_on_renew,
     )
 
+    def _export_history(result: dict) -> None:
+        """Write charge order history to www/haohan_charges.json for Lovelace cards."""
+        try:
+            target = hass.config.path("www", "haohan_charges.json")
+            payload = {
+                "updated_at": result["updated_at"],
+                "equipment_id": equipment_id,
+                "provider_no": provider_no,
+                "orders_year": result["orders_year"],
+                "orders_month": result["orders_month"],
+                "calc_year": _calc_list(result, "calc_year"),
+                "calc_month": _calc_list(result, "calc_month"),
+            }
+            tmp = target + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(payload, f, ensure_ascii=False, indent=2)
+            os.replace(tmp, target)
+        except Exception as err:
+            _LOGGER.debug("Skipping charge history export: %s", err)
+
     async def _update():
         result = await hass.async_add_executor_job(api.fetch_all)
         if result["detail"].get("code") != "0" or result["calc_year"].get("code") != "0":
@@ -76,6 +98,7 @@ async def async_setup_entry(
                 f"Haohan API error: detail={result['detail'].get('code')} "
                 f"calc={result['calc_year'].get('code')}"
             )
+        await hass.async_add_executor_job(_export_history, result)
         return result
 
     coordinator = DataUpdateCoordinator(
@@ -96,6 +119,7 @@ async def async_setup_entry(
             HaohanMonthTimesSensor(coordinator, equipment_id, provider_no),
             HaohanLastChargeSensor(coordinator, equipment_id, provider_no),
             HaohanTokenDaysSensor(coordinator, equipment_id, provider_no),
+            HaohanChargeHistorySensor(coordinator, equipment_id, provider_no),
         ]
     )
 
@@ -141,6 +165,7 @@ class HaohanStatusSensor(_Base):
     def __init__(self, coordinator, equipment_id, provider_no):
         super().__init__(coordinator, equipment_id, provider_no)
         self._attr_name = "状态"
+        self._attr_icon = "mdi:ev-station"
 
     @property
     def native_value(self):
@@ -171,6 +196,7 @@ class HaohanYearPowerSensor(_Base):
     def __init__(self, coordinator, equipment_id, provider_no):
         super().__init__(coordinator, equipment_id, provider_no)
         self._attr_name = "年度充电量"
+        self._attr_icon = "mdi:lightning-bolt"
         self._attr_native_unit_of_measurement = "kWh"
         self._attr_device_class = "energy"
         self._attr_state_class = "total"
@@ -190,7 +216,9 @@ class HaohanYearTimesSensor(_Base):
     def __init__(self, coordinator, equipment_id, provider_no):
         super().__init__(coordinator, equipment_id, provider_no)
         self._attr_name = "年度充电次数"
+        self._attr_icon = "mdi:chart-bar"
         self._attr_native_unit_of_measurement = "次"
+        self._attr_state_class = "total"
 
     @property
     def native_value(self):
@@ -203,8 +231,10 @@ class HaohanMonthPowerSensor(_Base):
     def __init__(self, coordinator, equipment_id, provider_no):
         super().__init__(coordinator, equipment_id, provider_no)
         self._attr_name = "本月充电量"
+        self._attr_icon = "mdi:lightning-bolt-outline"
         self._attr_native_unit_of_measurement = "kWh"
         self._attr_device_class = "energy"
+        self._attr_state_class = "total"
 
     @property
     def native_value(self):
@@ -222,7 +252,9 @@ class HaohanMonthTimesSensor(_Base):
     def __init__(self, coordinator, equipment_id, provider_no):
         super().__init__(coordinator, equipment_id, provider_no)
         self._attr_name = "本月充电次数"
+        self._attr_icon = "mdi:calendar-month"
         self._attr_native_unit_of_measurement = "次"
+        self._attr_state_class = "total"
 
     @property
     def native_value(self):
@@ -236,6 +268,7 @@ class HaohanLastChargeSensor(_Base):
     def __init__(self, coordinator, equipment_id, provider_no):
         super().__init__(coordinator, equipment_id, provider_no)
         self._attr_name = "最近一次充电量"
+        self._attr_icon = "mdi:battery-charging"
         self._attr_native_unit_of_measurement = "kWh"
         self._attr_device_class = "energy"
 
@@ -269,8 +302,35 @@ class HaohanTokenDaysSensor(_Base):
     def __init__(self, coordinator, equipment_id, provider_no):
         super().__init__(coordinator, equipment_id, provider_no)
         self._attr_name = "登录令牌剩余天数"
+        self._attr_icon = "mdi:key-clock"
         self._attr_native_unit_of_measurement = "天"
 
     @property
     def native_value(self):
         return self.coordinator.data.get("token_days_left")
+
+
+class HaohanChargeHistorySensor(_Base):
+    """Exposes charge order details as attributes for history inspection."""
+
+    suffix = "charge_history"
+
+    def __init__(self, coordinator, equipment_id, provider_no):
+        super().__init__(coordinator, equipment_id, provider_no)
+        self._attr_name = "充电记录"
+        self._attr_icon = "mdi:history"
+        self._attr_native_unit_of_measurement = "次"
+
+    @property
+    def native_value(self):
+        return len(self.coordinator.data["orders_year"])
+
+    @property
+    def extra_state_attributes(self):
+        orders = self.coordinator.data["orders_year"]
+        return {
+            "orders": orders[:50],
+            "year_summary": _calc_list(self.coordinator.data, "calc_year"),
+            "month_summary": _calc_list(self.coordinator.data, "calc_month"),
+            "export_url": "/local/haohan_charges.json",
+        }

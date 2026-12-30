@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="icon.png" alt="Haohan EVSE" width="128" />
+</p>
+
 # Haohan EVSE · 浩瀚能源家充桩 Home Assistant 集成
 
 把绑定在**银河 App**（浩瀚能源平台）下的家充桩接入 Home Assistant，读取设备状态、年度/月度充电统计和每次充电明细。**无需第三方依赖，全部使用 Python 标准库。**

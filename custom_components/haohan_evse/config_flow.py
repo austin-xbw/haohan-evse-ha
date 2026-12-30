@@ -15,12 +15,20 @@ from .const import (
     CONF_CTOKEN,
     CONF_DEVICE_ID,
     CONF_EQUIPMENT_ID,
+    CONF_ORDERS_SYNC_INTERVAL,
     CONF_PROVIDER_NO,
     CONF_REFRESH_TOKEN,
     CONF_SOURCE_TYPE_KEY,
+    CONF_STATUS_INTERVAL_ACTIVE,
+    CONF_STATUS_INTERVAL_IDLE,
     CONF_USER_ID,
+    DEFAULT_ORDERS_SYNC_INTERVAL,
     DEFAULT_PROVIDER_NO,
     DEFAULT_SOURCE_TYPE_KEY,
+    DEFAULT_STATUS_INTERVAL_ACTIVE,
+    DEFAULT_STATUS_INTERVAL_IDLE,
+    MIN_ORDERS_SYNC_INTERVAL,
+    MIN_STATUS_INTERVAL,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -43,6 +51,20 @@ def _schema(defaults: dict | None = None) -> vol.Schema:
             vol.Optional(CONF_REFRESH_TOKEN, default=defaults.get(CONF_REFRESH_TOKEN, "")): cv.string,
             vol.Optional(CONF_USER_ID, default=defaults.get(CONF_USER_ID, "")): cv.string,
             vol.Optional(CONF_DEVICE_ID, default=defaults.get(CONF_DEVICE_ID, "")): cv.string,
+            vol.Optional(
+                CONF_STATUS_INTERVAL_IDLE,
+                default=defaults.get(CONF_STATUS_INTERVAL_IDLE, DEFAULT_STATUS_INTERVAL_IDLE),
+            ): vol.All(vol.Coerce(int), vol.Range(min=MIN_STATUS_INTERVAL, max=720)),
+            vol.Optional(
+                CONF_STATUS_INTERVAL_ACTIVE,
+                default=defaults.get(
+                    CONF_STATUS_INTERVAL_ACTIVE, DEFAULT_STATUS_INTERVAL_ACTIVE
+                ),
+            ): vol.All(vol.Coerce(int), vol.Range(min=MIN_STATUS_INTERVAL, max=120)),
+            vol.Optional(
+                CONF_ORDERS_SYNC_INTERVAL,
+                default=defaults.get(CONF_ORDERS_SYNC_INTERVAL, DEFAULT_ORDERS_SYNC_INTERVAL),
+            ): vol.All(vol.Coerce(int), vol.Range(min=MIN_ORDERS_SYNC_INTERVAL, max=72)),
         }
     )
 
@@ -76,7 +98,11 @@ class HaohanEvseConfigFlow(config_entries.ConfigFlow, domain="haohan_evse"):
                 _LOGGER.warning("Haohan EVSE connection failed: %s", err)
                 errors["base"] = "cannot_connect"
             else:
-                data = {k: v.strip() for k, v in user_input.items() if isinstance(v, str) and v.strip()}
+                data = {
+                    k: v.strip() if isinstance(v, str) else v
+                    for k, v in user_input.items()
+                    if (v.strip() if isinstance(v, str) else v is not None)
+                }
                 data.setdefault(CONF_PROVIDER_NO, DEFAULT_PROVIDER_NO)
                 data.setdefault(CONF_SOURCE_TYPE_KEY, DEFAULT_SOURCE_TYPE_KEY)
                 return self.async_create_entry(
@@ -105,7 +131,12 @@ class HaohanEvseOptionsFlow(config_entries.OptionsFlow):
         errors: dict[str, str] = {}
         merged = {**self.config_entry.data, **self.config_entry.options}
         if user_input is not None:
-            candidate = {**merged, **{k: v for k, v in user_input.items() if isinstance(v, str) and v.strip()}}
+            updates = {
+                k: v.strip() if isinstance(v, str) else v
+                for k, v in user_input.items()
+                if (v.strip() if isinstance(v, str) else v is not None)
+            }
+            candidate = {**merged, **updates}
             try:
                 await self.hass.async_add_executor_job(_validate_connection, candidate)
             except ValueError as err:

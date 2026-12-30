@@ -328,49 +328,55 @@ class HaohanApi:
             },
         )
 
-    def fetch_all(self) -> dict:
-        """Fetch status, yearly/monthly stats and charge orders."""
+    def _token_days_left(self):
+        try:
+            jwt_part = self.auth.split(" ", 1)[-1].split(".")[1]
+            jwt_part += "=" * (-len(jwt_part) % 4)
+            claims = json.loads(base64.urlsafe_b64decode(jwt_part))
+            return round((claims.get("exp", 0) - time.time()) / 86400, 1)
+        except Exception:
+            return None
+
+    def _fetch_order_pages(self, calc_type: int, charge_time: str, max_pages: int) -> list:
+        orders = []
+        for page in range(1, max_pages + 1):
+            r = self.get_orders(calc_type, charge_time, page, 20)
+            if r.get("code") != "0":
+                break
+            items = r.get("data", {}).get("resultList", [])
+            orders.extend(items)
+            pager = r.get("data", {}).get("pager") or {}
+            if page >= (pager.get("totalPages") or 1) or not items:
+                break
+        return orders
+
+    def fetch_status(self) -> dict:
+        """Single cheap endpoint: device status + JWT expiry check."""
         self.ensure_fresh()
-        detail = self.get_equipment_detail()
+        return {
+            "detail": self.get_equipment_detail(),
+            "token_days_left": self._token_days_left(),
+            "updated_at": dt.datetime.now().isoformat(timespec="seconds"),
+        }
+
+    def fetch_orders(self) -> dict:
+        """Full cloud sync of yearly/monthly stats and charge order pages."""
+        self.ensure_fresh()
         calc_year = self.get_order_calc(3)
         calc_month = self.get_order_calc(2)
         now = dt.datetime.now()
         year = str(now.year)
         month = f"{now.year}.{now.month:02d}"
-        orders_year = []
-        for page in range(1, 10):
-            r = self.get_orders(3, year, page, 20)
-            if r.get("code") != "0":
-                break
-            items = r.get("data", {}).get("resultList", [])
-            orders_year.extend(items)
-            pager = r.get("data", {}).get("pager") or {}
-            if page >= (pager.get("totalPages") or 1) or not items:
-                break
-        orders_month = []
-        for page in range(1, 5):
-            r = self.get_orders(2, month, page, 20)
-            if r.get("code") != "0":
-                break
-            items = r.get("data", {}).get("resultList", [])
-            orders_month.extend(items)
-            pager = r.get("data", {}).get("pager") or {}
-            if page >= (pager.get("totalPages") or 1) or not items:
-                break
-        days_left = None
-        try:
-            jwt_part = self.auth.split(" ", 1)[-1].split(".")[1]
-            jwt_part += "=" * (-len(jwt_part) % 4)
-            claims = json.loads(base64.urlsafe_b64decode(jwt_part))
-            days_left = round((claims.get("exp", 0) - time.time()) / 86400, 1)
-        except Exception:
-            pass
         return {
-            "detail": detail,
             "calc_year": calc_year,
             "calc_month": calc_month,
-            "orders_year": orders_year,
-            "orders_month": orders_month,
-            "token_days_left": days_left,
+            "orders_year": self._fetch_order_pages(3, year, 9),
+            "orders_month": self._fetch_order_pages(2, month, 4),
             "updated_at": now.isoformat(timespec="seconds"),
         }
+
+    def fetch_all(self) -> dict:
+        """Fetch status, yearly/monthly stats and charge orders (full sync)."""
+        status = self.fetch_status()
+        orders = self.fetch_orders()
+        return {**status, **orders}

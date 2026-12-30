@@ -12,7 +12,10 @@
           "source_type_key": "sourceTypeKey",
           "refresh_token": "refreshToken（可选，用于自动续期）",
           "user_id": "gl_user_id（可选，用于自动续期）",
-          "device_id": "deviceId（可选，用于自动续期）"
+          "device_id": "deviceId（可选，用于自动续期）",
+          "status_interval_idle_min": "空闲状态轮询间隔（分钟，默认 60）",
+          "status_interval_active_min": "充电中轮询间隔（分钟，默认 10）",
+          "orders_sync_interval_h": "云端订单同步间隔（小时，默认 6）"
         }
       }
     },
@@ -34,7 +37,10 @@
           "source_type_key": "sourceTypeKey",
           "refresh_token": "refreshToken（可选，用于自动续期）",
           "user_id": "gl_user_id（可选，用于自动续期）",
-          "device_id": "deviceId（可选，用于自动续期）"
+          "device_id": "deviceId（可选，用于自动续期）",
+          "status_interval_idle_min": "空闲状态轮询间隔（分钟，默认 60）",
+          "status_interval_active_min": "充电中轮询间隔（分钟，默认 10）",
+          "orders_sync_interval_h": "云端订单同步间隔（小时，默认 6）"
         }
       }
     },

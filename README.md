@@ -17,12 +17,24 @@
 | `家充桩 登录令牌剩余天数` | 天，用于监控是否需要重新抓包 |
 | `家充桩 充电记录` | 次，值为年度订单数；属性含最近 50 条充电明细、年度/月度汇总及导出地址 |
 
-默认每 5 分钟轮询一次。
+### 本地优先存储与自适应降频（v0.2.0）
+
+集成在 HA 配置目录维护一个独立的 SQLite 数据库 `/config/haohan_evse_charges.db`，保存所有已同步的充电订单（按 `startTime|endTime|power` 去重合并），不会被 recorder 的 `purge_keep_days` 清理；同时兼容导入旧版 `haohan_charges.json`。
+
+| 调用 | 频率 | 接口数 |
+|---|---|---|
+| 设备状态 `getMyEquipmentDetail` | 空闲每 60 分钟、充电中每 10 分钟自适应 | 1 次/次 |
+| 订单与统计全量同步 | 每 6 小时，且每次「充电中 → 空闲」后立即同步 | 约 8 次/次 |
+| 其他轮询 | 仅读本地 SQLite，不请求云端 | 0 次 |
+
+相比每 5 分钟全量拉取（约 2300 次请求/天），空闲状态下降到约 **56 次/天**。云端接口失败时自动回退本地库，实体仍可用；`家充桩 状态` 实体的属性中可查看 `sync_last_cloud_sync`、`sync_poll_interval_min`、`sync_local_order_count`、`sync_sync_error`。三个间隔均可在「配置 → 选项」中调整。
+
+> 为什么不用 HA recorder 的 PostgreSQL 表直接存订单明细：recorder 表结构由 HA 内部管理且会按保留期清理，自定义集成直接写入非官方支持。订单明细存独立 SQLite，状态/统计曲线仍由 HA recorder 自动记录，两者互补。
 
 ### 历史记录与充电明细
 
 - **HA 历史曲线**：电量/次数类传感器带 `state_class: total`，可在实体详情页查看历史曲线与「统计」图表（能源仪表盘）。HA 只在状态值变化时才写入一条记录，长期不充电时曲线不会有新点，属正常现象。
-- **充电订单明细**：每次轮询会把完整订单写入 `/config/www/haohan_charges.json`，可通过 `http://<HA地址>/local/haohan_charges.json` 访问，配合 `apexcharts-card` / `flex-table-card` 等卡片展示每次充电的时间、电量与方式；也可直接展开 `家充桩 充电记录` 实体的属性查看最近 50 条。
+- **充电订单明细**：每次同步会把本地合并后的完整订单写入 `/config/www/haohan_charges.json`，可通过 `http://<HA地址>/local/haohan_charges.json` 访问，配合 `apexcharts-card` / `flex-table-card` 等卡片展示每次充电的时间、电量与方式；也可直接展开 `家充桩 充电记录` 实体的属性查看最近 50 条。
 - 云端只保留当年及近 12 个月的统计，历史曲线受 HA recorder 保留期限限制（默认 10 天，可在 `configuration.yaml` 的 `recorder: purge_keep_days` 调整）。
 
 ## 安装

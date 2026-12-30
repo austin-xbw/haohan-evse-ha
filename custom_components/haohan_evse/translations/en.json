@@ -12,7 +12,10 @@
           "source_type_key": "sourceTypeKey",
           "refresh_token": "refreshToken (optional, for auto-renewal)",
           "user_id": "gl_user_id (optional, for auto-renewal)",
-          "device_id": "deviceId (optional, for auto-renewal)"
+          "device_id": "deviceId (optional, for auto-renewal)",
+          "status_interval_idle_min": "Status poll interval when idle (min, default 60)",
+          "status_interval_active_min": "Status poll interval while charging (min, default 10)",
+          "orders_sync_interval_h": "Cloud order sync interval (hours, default 6)"
         }
       }
     },
@@ -34,7 +37,10 @@
           "source_type_key": "sourceTypeKey",
           "refresh_token": "refreshToken (optional, for auto-renewal)",
           "user_id": "gl_user_id (optional, for auto-renewal)",
-          "device_id": "deviceId (optional, for auto-renewal)"
+          "device_id": "deviceId (optional, for auto-renewal)",
+          "status_interval_idle_min": "Status poll interval when idle (min, default 60)",
+          "status_interval_active_min": "Status poll interval while charging (min, default 10)",
+          "orders_sync_interval_h": "Cloud order sync interval (hours, default 6)"
         }
       }
     },

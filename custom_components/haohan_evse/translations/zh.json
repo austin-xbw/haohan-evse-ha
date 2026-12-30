@@ -1,0 +1,46 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "浩瀚能源家充桩",
+        "description": "请填入从银河 App 抓包得到的授权参数。留空续期相关字段时，令牌约 7 天后需要重新抓包。",
+        "data": {
+          "authorization": "authorization（Bearer JWT）",
+          "ctoken": "ctoken",
+          "equipment_id": "equipmentId（桩编号）",
+          "provider_no": "providerNo",
+          "source_type_key": "sourceTypeKey",
+          "refresh_token": "refreshToken（可选，用于自动续期）",
+          "user_id": "gl_user_id（可选，用于自动续期）",
+          "device_id": "deviceId（可选，用于自动续期）"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "授权参数无效或已过期，请重新抓包获取",
+      "cannot_connect": "无法连接浩瀚能源服务器，请检查网络或稍后重试"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "更新浩瀚能源家充桩凭据",
+        "description": "令牌被顶掉或过期时，重新抓包后在此更新。",
+        "data": {
+          "authorization": "authorization（Bearer JWT）",
+          "ctoken": "ctoken",
+          "equipment_id": "equipmentId（桩编号）",
+          "provider_no": "providerNo",
+          "source_type_key": "sourceTypeKey",
+          "refresh_token": "refreshToken（可选，用于自动续期）",
+          "user_id": "gl_user_id（可选，用于自动续期）",
+          "device_id": "deviceId（可选，用于自动续期）"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "授权参数无效或已过期，请重新抓包获取",
+      "cannot_connect": "无法连接浩瀚能源服务器，请检查网络或稍后重试"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.log
+*.jsonl
+mitm-ca/
+*capture*
+*token*
+*secret*
+ck.txt
+haohan_charger.json
+.DS_Store

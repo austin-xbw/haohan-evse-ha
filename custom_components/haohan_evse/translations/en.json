@@ -1,0 +1,46 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Haohan EVSE",
+        "description": "Enter the authorization values captured from the Geely Galaxy app. Without renewal fields the token expires in about 7 days.",
+        "data": {
+          "authorization": "authorization (Bearer JWT)",
+          "ctoken": "ctoken",
+          "equipment_id": "equipmentId (charger ID)",
+          "provider_no": "providerNo",
+          "source_type_key": "sourceTypeKey",
+          "refresh_token": "refreshToken (optional, for auto-renewal)",
+          "user_id": "gl_user_id (optional, for auto-renewal)",
+          "device_id": "deviceId (optional, for auto-renewal)"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid or expired credentials; please capture them again",
+      "cannot_connect": "Cannot reach the Haohan Power server; check your network"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Update Haohan EVSE credentials",
+        "description": "Re-enter captured credentials if the session was revoked or expired.",
+        "data": {
+          "authorization": "authorization (Bearer JWT)",
+          "ctoken": "ctoken",
+          "equipment_id": "equipmentId (charger ID)",
+          "provider_no": "providerNo",
+          "source_type_key": "sourceTypeKey",
+          "refresh_token": "refreshToken (optional, for auto-renewal)",
+          "user_id": "gl_user_id (optional, for auto-renewal)",
+          "device_id": "deviceId (optional, for auto-renewal)"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid or expired credentials; please capture them again",
+      "cannot_connect": "Cannot reach the Haohan Power server; check your network"
+    }
+  }
+}

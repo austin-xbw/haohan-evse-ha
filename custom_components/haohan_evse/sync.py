@@ -67,6 +67,10 @@ class HaohanSyncManager:
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Legacy import skipped: %s", err)
 
+    def invalidate_status(self) -> None:
+        """Force the next poll to fetch fresh device status from the cloud."""
+        self._last_status = 0.0
+
     @staticmethod
     def _is_active(detail: dict) -> bool:
         info = (detail.get("data") or {}).get("equipStatusInfo") or {}

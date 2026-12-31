@@ -328,6 +328,26 @@ class HaohanApi:
             },
         )
 
+    def _control_charge(self, action: str) -> dict:
+        """Send a cloud charging command using the same signed request scheme."""
+        self.ensure_fresh()
+        return self.post(
+            f"/app/equipment/v2/charge/{action}",
+            {
+                "equipmentId": self.equipment_id,
+                "providerNo": self.provider_no,
+                "sourceTypeKey": self.source_type_key,
+            },
+        )
+
+    def start_charge(self) -> dict:
+        """Send the cloud start-charging command."""
+        return self._control_charge("startCharge")
+
+    def stop_charge(self) -> dict:
+        """Send the cloud stop-charging command."""
+        return self._control_charge("stopCharge")
+
     def _token_days_left(self):
         try:
             jwt_part = self.auth.split(" ", 1)[-1].split(".")[1]
